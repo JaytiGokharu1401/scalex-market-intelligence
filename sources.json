@@ -1,0 +1,27 @@
+{
+  "level1_open_discovery": {
+    "enabled": true,
+    "topics": [
+      "HealthCare AI"
+    ]
+  },
+  "level2_website_sections": [
+    {
+      "source": "HIMSS Blog",
+      "url": "https://www.healthcareitnews.com/rss.xml",
+      "type": "rss"
+    },
+    {
+      "source": "Becker AI",
+      "url": "https://www.beckershospitalreview.com/feed",
+      "type": "webpage"
+    },
+    {
+      "source": "HIT Consultant",
+      "url": "https://hitconsultant.net/feed/",
+      "type": "webpage"
+    }
+  ],
+  "level3_specific_urls": [],
+  "linkedin_influencers": []
+}

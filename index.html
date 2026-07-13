@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ScaleX Market Intelligence Accelerator</title>
+<script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.23.5/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8fafc}
+@keyframes pulse-sk{0%,100%{opacity:1}50%{opacity:.4}}
+.sk{animation:pulse-sk 1.5s ease-in-out infinite;background:#e2e8f0;border-radius:4px}
+@keyframes slide-up{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.slide-up{animation:slide-up .25s ease-out}
+.line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tab-active{border-bottom:2px solid #2E6DB4;color:#2E6DB4;font-weight:600}
+pre{white-space:pre-wrap;word-break:break-word}
+.chat-scroll::-webkit-scrollbar{width:4px}
+.chat-scroll::-webkit-scrollbar-track{background:#f1f5f9}
+.chat-scroll::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin .8s linear infinite}
+@keyframes fadeIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .32s ease-out}
+.card-hover{transition:transform .18s ease,box-shadow .18s ease}
+.card-hover:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(30,58,95,.13)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const{useState,useEffect,useRef,useCallback}=React;
+const NAVY='#1E3A5F';
+const BLUE='#2E6DB4';
+const LBLUE='#EBF3FC';
+const CAT_COLORS={'AI Automation':'#7c3aed','Interoperability':'#2563eb','Cloud Migration':'#0891b2','Cloud & Data':'#0891b2','Analytics':'#0d9488','Claims Automation':'#ea580c','Claims':'#ea580c','Financial Operations':'#16a34a','Generative AI':'#db2777','Security':'#dc2626','Customer Experience':'#d97706','AI Healthcare':'#7c3aed','Automation':'#6366f1','ERP Transformation':'#6366f1','Workflow Automation':'#8b5cf6','Patient Experience':'#d97706','Digital Transformation':'#2563eb'};
+function getCatColor(cat){return CAT_COLORS[cat]||'#64748b';}
+const MODEL='llama-3.3-70b-versatile';
+
+const DEFAULT_SOURCES={
+  level1_open_discovery:{enabled:true,topics:[]},
+  level2_website_sections:[],
+  level3_specific_urls:[],
+  linkedin_influencers:[]
+};
+
+// ─────────────────────────────────────────────
+// EMBEDDED DATA
+// ─────────────────────────────────────────────
+const HEALTHCARE_DATA={
+HealthcareMarketSignals:[
+{Title:"AI-Assisted Prior Authorization Automation",Source:"HIMSS",Summary:"Healthcare payers are using AI to automate prior authorization reviews and reduce manual effort by up to 70%, cutting turnaround from days to hours.",PublishedDate:"2026-06-01",Category:"AI Automation",BuyerPersona:"CIO, VP Operations",TrendScore:95,WhyNow:"CMS final rule (January 2026) mandates 72-hour prior auth turnaround; payers not automated face patient-access penalties and CMS audit risk"},
+{Title:"FHIR-Based Interoperability Modernization",Source:"Healthcare IT News",Summary:"Providers are adopting HL7 FHIR R4 standards to improve healthcare data exchange across payers and care settings.",PublishedDate:"2026-06-02",Category:"Interoperability",BuyerPersona:"CIO, CTO",TrendScore:90,WhyNow:"CMS-0057-F Final Rule requires FHIR-compliant APIs by January 2026; non-compliant payers face enforcement action and exclusion from federal programs"},
+{Title:"AI-Powered Clinical Documentation",Source:"Becker's Healthcare",Summary:"AI solutions are reducing physician documentation burden by 50%, addressing burnout that costs the US healthcare system $4.6B annually.",PublishedDate:"2026-06-03",Category:"AI Healthcare",BuyerPersona:"CMIO, CIO",TrendScore:88,WhyNow:"Physician burnout costs the US healthcare system $4.6B annually (NEJM 2025); ambient AI documentation is the #1 intervention cited by health system CEOs"},
+{Title:"Healthcare Contact Center Automation",Source:"Deloitte Healthcare",Summary:"Healthcare organizations are modernizing patient support using AI-driven contact centers, achieving 40% call deflection and reducing handle time by 35%.",PublishedDate:"2026-06-04",Category:"Customer Experience",BuyerPersona:"COO, CIO",TrendScore:82,WhyNow:"Healthcare contact centers handle 1.2B calls annually with only 68% first-call resolution vs. 85% cross-industry benchmark (Deloitte 2025 CX Report)"},
+{Title:"Intelligent Claims Processing",Source:"HIMSS",Summary:"AI and OCR technologies are accelerating claims review and adjudication, reducing cycle time from 14 days to 3 days for leading payers.",PublishedDate:"2026-06-05",Category:"Claims Automation",BuyerPersona:"Head of Claims",TrendScore:91,WhyNow:"US healthcare claims denials reached $262B in 2025 (AHA data); manual rework costs $25 per claim average, making automation a direct margin lever"},
+{Title:"Healthcare Data Platform Modernization",Source:"Deloitte Healthcare",Summary:"Organizations are investing in cloud-based healthcare data platforms to consolidate fragmented systems and enable real-time analytics.",PublishedDate:"2026-06-06",Category:"Cloud & Data",BuyerPersona:"CTO, CIO",TrendScore:85,WhyNow:"84% of health systems cite fragmented data as their #1 barrier to AI adoption (HIMSS 2026 Annual Survey); unified data platforms are prerequisite infrastructure"},
+{Title:"AI-Based Revenue Cycle Management",Source:"Becker's Healthcare",Summary:"Revenue cycle processes are increasingly automated using AI, recovering millions in denied or delayed claims for health systems at historic low margins.",PublishedDate:"2026-06-07",Category:"Financial Operations",BuyerPersona:"CFO, CIO",TrendScore:84,WhyNow:"Hospital operating margins compressed to 1.6% in 2025 (Kaufman Hall); RCM automation is the top cost-reduction lever cited by CFOs in 2026 planning cycles"},
+{Title:"Predictive Patient Risk Analytics",Source:"Healthcare IT News",Summary:"Providers are using AI models to identify high-risk patients with 78% accuracy, enabling proactive intervention and reducing 30-day readmissions by 25%.",PublishedDate:"2026-06-08",Category:"Analytics",BuyerPersona:"CMIO, CIO",TrendScore:87,WhyNow:"CMS ACO REACH program penalizes avoidable readmissions; predictive tools directly impact shared savings eligibility for 12M+ beneficiaries in risk contracts"},
+{Title:"Agentic AI for Healthcare Operations",Source:"HIMSS",Summary:"Agentic AI is emerging to autonomously execute multi-step administrative workflows, from scheduling to claims, without human intervention.",PublishedDate:"2026-06-09",Category:"Generative AI",BuyerPersona:"CIO, COO",TrendScore:93,WhyNow:"Gartner predicts 25% of enterprise workflows will incorporate agentic AI by 2027; healthcare early movers report 18-month competitive advantage in operational efficiency"},
+{Title:"Cloud Migration for Core Healthcare Systems",Source:"Deloitte Healthcare",Summary:"Healthcare enterprises continue cloud modernization initiatives, achieving 30% infrastructure cost reductions and improved disaster recovery.",PublishedDate:"2026-06-10",Category:"Cloud Migration",BuyerPersona:"CTO",TrendScore:81,WhyNow:"On-premises healthcare infrastructure costs 40% more to operate than cloud equivalents (Deloitte 2025 Healthcare Cloud Report); budget pressure forces cloud decision"},
+{Title:"AI-Powered Medical Coding",Source:"Becker's Healthcare",Summary:"Healthcare providers are reducing coding errors and denial rates using AI-assisted ICD coding, improving clean claim rates from 82% to 97%.",PublishedDate:"2026-06-11",Category:"AI Healthcare",BuyerPersona:"CFO, Revenue Cycle Director",TrendScore:83,WhyNow:"ICD-11 transition deadline approaching in 2027 requires re-training 400,000+ coders; AI coding assists bridge the transition and reduce denial risk during changeover"},
+{Title:"Patient Engagement Platforms",Source:"Healthcare IT News",Summary:"Digital patient engagement tools are becoming a strategic priority, with health systems deploying platforms that reduce call volume and improve Star Ratings.",PublishedDate:"2026-06-12",Category:"Digital Transformation",BuyerPersona:"COO, CIO",TrendScore:80,WhyNow:"CMS Star Ratings now weight patient experience scores worth up to $500M in Medicare Advantage bonus payments for top-rated plans"},
+{Title:"Intelligent Document Processing for Healthcare",Source:"HIMSS",Summary:"AI-driven document extraction automates processing of medical records, EOBs, and referrals, saving 120,000 staff hours annually for top-10 insurers.",PublishedDate:"2026-06-13",Category:"Automation",BuyerPersona:"CIO",TrendScore:89,WhyNow:"Healthcare organizations process 3.5B paper and fax documents annually at a cost of $120B in manual handling (CAQH 2025 Index); IDP is the highest-ROI automation entry point"},
+{Title:"Healthcare Cybersecurity Modernization",Source:"Deloitte Healthcare",Summary:"Cybersecurity investments are accelerating due to growing threats, with the Change Healthcare breach exposing 190M records and triggering new HHS mandates.",PublishedDate:"2026-06-14",Category:"Security",BuyerPersona:"CISO, CIO",TrendScore:86,WhyNow:"HHS issued updated HIPAA Security Rule effective June 2026, requiring MFA, 24-hour breach notification, and encrypted data at rest for all covered entities"},
+{Title:"AI-Powered Utilization Management",Source:"Becker's Healthcare",Summary:"Payers are deploying AI to improve utilization management workflows, reducing UM staff costs by 40% while improving decision consistency.",PublishedDate:"2026-06-15",Category:"AI Automation",BuyerPersona:"VP Operations",TrendScore:92,WhyNow:"CMS Interoperability Rule requires payers to reduce prior auth denial rates by 25% by 2027 or face CMS audit; AI UM tools are the primary compliance mechanism"},
+{Title:"Population Health Analytics",Source:"Healthcare IT News",Summary:"Organizations are investing in population health analytics platforms to meet value-based care requirements and manage risk under CMS contracts.",PublishedDate:"2026-06-16",Category:"Analytics",BuyerPersona:"CIO, CMIO",TrendScore:79,WhyNow:"ACO REACH participants managing 12M+ beneficiaries face 2026 risk adjustment deadlines; population analytics directly determines shared savings or loss calculations"},
+{Title:"Generative AI Virtual Health Assistants",Source:"HIMSS",Summary:"Healthcare providers are deploying generative AI assistants for patient support, achieving 31% reduction in inbound call volume after implementation.",PublishedDate:"2026-06-17",Category:"Generative AI",BuyerPersona:"CIO, COO",TrendScore:90,WhyNow:"Patient portal adoption reached 67% in 2025 (ONC Annual Report); health systems with AI assistants see 31% call volume reduction and 22-point CSAT improvement"},
+{Title:"Healthcare ERP Modernization",Source:"Deloitte Healthcare",Summary:"Legacy ERP modernization is accelerating as Oracle and SAP end extended support for older healthcare ERP versions, forcing 60% of health systems to upgrade.",PublishedDate:"2026-06-18",Category:"ERP Transformation",BuyerPersona:"CFO, CIO",TrendScore:77,WhyNow:"Oracle and SAP ending extended support for legacy healthcare ERP versions by 2027; 60% of US health systems still on end-of-life platforms face security and compliance risk"},
+{Title:"AI-Driven Provider Credentialing",Source:"Becker's Healthcare",Summary:"AI is reducing provider credentialing time from 120 days to under 30, enabling faster onboarding and reducing revenue loss from unfilled positions.",PublishedDate:"2026-06-19",Category:"Workflow Automation",BuyerPersona:"COO",TrendScore:84,WhyNow:"The Joint Commission 2026 standards require 30-day credentialing completion for urgent clinical hires; non-compliance creates accreditation risk and patient safety liability"},
+{Title:"Digital Front Door Strategy",Source:"Healthcare IT News",Summary:"Providers are enhancing patient access through digital-first experiences, with 62% of patients switching providers due to poor digital access in 2025.",PublishedDate:"2026-06-20",Category:"Patient Experience",BuyerPersona:"COO, CIO",TrendScore:81,WhyNow:"62% of patients switched providers in 2025 due to poor digital access (Press Ganey 2025 Consumer Survey); digital front door directly drives patient acquisition and retention revenue"}
+],
+CompanyCapabilities:[
+{CapabilityName:"Healthcare Workflow Automation",Category:"Healthcare",Description:"Automates healthcare operational workflows using AI, RPA, and agentic orchestration",AcceleratorName:"WorkflowAI Accelerator",PastProjectReference:"Reduced prior authorization processing time by 65% for a regional Blue Cross Blue Shield plan handling 50,000+ requests monthly, saving $4.2M in annual operational cost",TechnicalDepth:"High"},
+{CapabilityName:"FHIR Integration Services",Category:"Interoperability",Description:"HL7 FHIR R4 API design, integration, and compliance advisory for payers and providers",AcceleratorName:"FHIR-Connect Kit",PastProjectReference:"Enabled HL7 FHIR R4 compliance for 3 major health systems, cutting integration time by 40% and achieving CMS mandate deadline 6 weeks ahead of schedule",TechnicalDepth:"High"},
+{CapabilityName:"AI Document Processing",Category:"AI",Description:"OCR and intelligent document processing for medical records, EOBs, and clinical documents",AcceleratorName:"DocIntel Accelerator",PastProjectReference:"Automated 85% of medical records extraction for a top-10 US insurer, saving 120,000 staff hours annually and reducing document error rate by 70%",TechnicalDepth:"High"},
+{CapabilityName:"Claims Processing Platform",Category:"Claims",Description:"End-to-end claims workflow modernization with AI-assisted adjudication and auto-adjudication",AcceleratorName:"ClaimsIQ Platform",PastProjectReference:"Reduced claims adjudication cycle from 14 days to 3 days for a $2B payer organization, improving clean claim rate to 96% and reducing rework cost by $8M annually",TechnicalDepth:"High"},
+{CapabilityName:"Revenue Cycle Transformation",Category:"Finance",Description:"Revenue cycle optimization using AI coding, denial management, and workflow automation",AcceleratorName:"RCM-Optimizer",PastProjectReference:"Improved clean claim rate from 82% to 97% and reduced denials by 45% for a 12-hospital system, unlocking $18M in previously unrecovered annual revenue",TechnicalDepth:"Medium"},
+{CapabilityName:"Healthcare Data Lake",Category:"Data",Description:"Cloud-native enterprise healthcare data platform integrating clinical, operational, and financial data",AcceleratorName:"HealthDataLake Accelerator",PastProjectReference:"Built unified data lake consolidating 15 disparate systems for a 500-bed hospital network, enabling real-time analytics across 500K patient records in under 90 days",TechnicalDepth:"High"},
+{CapabilityName:"Cloud Migration Services",Category:"Cloud",Description:"Healthcare cloud modernization, lift-and-shift, and re-architecture for HIPAA-compliant cloud environments",AcceleratorName:"CloudPath Healthcare",PastProjectReference:"Migrated 3 core clinical systems to AWS GovCloud with zero downtime, achieving 30% infrastructure cost reduction and FedRAMP readiness for a regional IDN",TechnicalDepth:"Medium"},
+{CapabilityName:"Contact Center Modernization",Category:"CX",Description:"AI-powered patient service transformation including IVR, chatbot, and omnichannel orchestration",AcceleratorName:"CareConnect AI",PastProjectReference:"Deflected 40% of inbound patient calls using AI IVR for a 300-bed hospital system, reducing average handle time by 35% and improving CSAT from 3.2 to 4.4 out of 5",TechnicalDepth:"Medium"},
+{CapabilityName:"Predictive Analytics Solutions",Category:"Analytics",Description:"ML-driven patient risk stratification, readmission prediction, and population health modeling",AcceleratorName:"RiskPredict Suite",PastProjectReference:"Identified high-risk readmission patients with 78% accuracy for a health network, enabling 25% reduction in 30-day readmissions and $6.5M in avoided penalty payments",TechnicalDepth:"High"},
+{CapabilityName:"Generative AI Solutions",Category:"AI",Description:"Healthcare GenAI copilots, virtual assistants, and agentic workflow automation at enterprise scale",AcceleratorName:"HealthGenAI Studio",PastProjectReference:"Deployed clinical documentation AI copilot reducing physician note time by 50%, serving 200 providers at a 300-bed hospital and recovering 45 minutes of daily clinical capacity per physician",TechnicalDepth:"High"}
+],
+HealthcareThemes:[
+{ThemeTitle:"AI-Driven Administrative Automation",explanation:"Healthcare payers face mounting pressure to automate prior authorization and claims workflows as CMS mandates tighten in 2026. Organizations deploying AI automation are achieving 65% faster processing while reducing compliance risk under the new 72-hour prior auth rule.",supportingEvidence:["AI-Assisted Prior Authorization Automation","Intelligent Claims Processing","Agentic AI for Healthcare Operations"],buyerPersona:"CIO, VP Operations",whyNow:"CMS final rule (January 2026) mandates 72-hour prior auth turnaround; organizations not automated face audit risk and patient access penalties costing millions in CMS reimbursement",trendScore:94,capabilityHint:"Healthcare Workflow Automation + ClaimsIQ Platform"},
+{ThemeTitle:"Healthcare Interoperability Modernization",explanation:"CMS Interoperability mandates are forcing health systems to modernize data exchange infrastructure using FHIR APIs by January 2026. Early adopters are turning compliance into competitive advantage by enabling real-time data sharing across the care continuum.",supportingEvidence:["FHIR-Based Interoperability Modernization","Healthcare Data Platform Modernization"],buyerPersona:"CIO, CTO",whyNow:"CMS-0057-F Final Rule requires FHIR-compliant APIs by January 2026; non-compliant payers face CMS enforcement actions and loss of federal program participation",trendScore:90,capabilityHint:"FHIR Integration Services + HealthDataLake Accelerator"},
+{ThemeTitle:"Generative AI Patient Experience",explanation:"Health systems are deploying generative AI assistants to reduce contact center volume and improve patient digital access. Organizations with AI-powered digital front doors are retaining patients and improving CMS Star Ratings that carry up to $500M in bonus payments.",supportingEvidence:["Generative AI Virtual Health Assistants","Healthcare Contact Center Automation","Digital Front Door Strategy"],buyerPersona:"CIO, COO",whyNow:"62% of patients switched providers in 2025 due to poor digital access (Press Ganey); CMS Star Ratings now weight patient experience worth up to $500M in Medicare Advantage bonuses",trendScore:88,capabilityHint:"HealthGenAI Studio + CareConnect AI"},
+{ThemeTitle:"Healthcare Analytics & Predictive Insights",explanation:"Healthcare organizations are deploying predictive analytics to meet value-based care requirements and reduce costly readmissions under CMS risk contracts. AI-driven population health models directly impact shared savings eligibility for ACO participants.",supportingEvidence:["Predictive Patient Risk Analytics","Population Health Analytics","Healthcare Data Platform Modernization"],buyerPersona:"CMIO, CIO, Chief Data Officer",whyNow:"ACO REACH participants managing 12M+ beneficiaries face 2026 risk adjustment deadlines; RiskPredict Suite has demonstrated 25% readmission reduction worth $6.5M in avoided penalty payments",trendScore:85,capabilityHint:"RiskPredict Suite + HealthDataLake Accelerator"},
+{ThemeTitle:"Healthcare Revenue Cycle Transformation",explanation:"Hospital operating margins compressed to 1.6% in 2025, pushing CFOs to prioritize revenue cycle automation as the top cost-reduction lever. AI-powered coding and claims automation are recovering millions in previously denied or delayed revenue.",supportingEvidence:["AI-Based Revenue Cycle Management","AI-Powered Medical Coding","Intelligent Claims Processing"],buyerPersona:"CFO, Revenue Cycle Director",whyNow:"Hospital margins hit historic low of 1.6% (Kaufman Hall 2025); $262B in claims denials represent directly recoverable revenue through AI automation — ICD-11 transition deadline adds urgency in 2027",trendScore:87,capabilityHint:"RCM-Optimizer + ClaimsIQ Platform"}
+]
+};
+
+// ─────────────────────────────────────────────
+// UTILITIES
+// ─────────────────────────────────────────────
+async function callClaude(apiKey,{system,user,maxTokens=2000,tools=null}){
+  const body={model:MODEL,max_tokens:maxTokens,messages:[{role:'system',content:system},{role:'user',content:user}]};
+  if(tools)body.tools=tools;
+  const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+    body:JSON.stringify(body)
+  });
+  if(!res.ok){
+    const err=await res.json().catch(()=>({error:{message:`HTTP ${res.status}`}}));
+    throw new Error(err.error?.message||`API error ${res.status}`);
+  }
+  return res.json();
+}
+
+function extractText(data){
+  return(data.choices||[]).map(c=>c.message?.content||'').join('\n');
+}
+
+function parseJSON(raw){
+  const cleaned=raw.replace(/```json\s*/g,'').replace(/```\s*/g,'').trim();
+  return JSON.parse(cleaned);
+}
+
+async function clip(text){
+  try{await navigator.clipboard.writeText(text)}catch{
+    const ta=document.createElement('textarea');
+    ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
+  }
+}
+
+// ─────────────────────────────────────────────
+// TINY SHARED COMPONENTS
+// ─────────────────────────────────────────────
+function SkeletonCard(){
+  return(
+    <div className="bg-white rounded-lg p-4 shadow-sm border border-gray-100">
+      <div className="sk h-5 w-3/4 mb-3"></div>
+      <div className="sk h-3 w-full mb-2"></div>
+      <div className="sk h-3 w-5/6 mb-4"></div>
+      <div className="flex gap-2">
+        <div className="sk h-5 w-16 rounded-full"></div>
+        <div className="sk h-5 w-20 rounded-full"></div>
+      </div>
+    </div>
+  );
+}
+
+function TrendBadge({score}){
+  const bg=score>=90?'linear-gradient(135deg,#22c55e,#16a34a)':score>=80?'linear-gradient(135deg,#f59e0b,#d97706)':'linear-gradient(135deg,#f97316,#ea580c)';
+  return(
+    <span className="text-xs font-bold shrink-0 flex items-center justify-center"
+      style={{background:bg,color:'white',width:34,height:34,borderRadius:'50%',boxShadow:'0 2px 8px rgba(0,0,0,.18)',letterSpacing:'-0.5px',flexShrink:0}}>
+      {score}
+    </span>
+  );
+}
+
+function CopyBtn({text,label='Copy'}){
+  const[ok,setOk]=useState(false);
+  const go=()=>{clip(text);setOk(true);setTimeout(()=>setOk(false),2000);};
+  return(
+    <button onClick={go} className={`text-xs px-3 py-1.5 rounded-lg border transition-all flex items-center gap-1 ${ok?'bg-green-50 border-green-300 text-green-700':'border-gray-300 text-gray-600 hover:border-blue-400'}`}>
+      {ok?'✓ Copied!':'📋 '+label}
+    </button>
+  );
+}
+
+function InfoBanner({icon,title,text,color='blue'}){
+  const map={blue:{bg:LBLUE,border:BLUE+'40',title:'text-blue-900',body:'text-blue-800'},green:{bg:'#f0fdf4',border:'#bbf7d0',title:'text-green-900',body:'text-green-800'},purple:{bg:'#faf5ff',border:'#e9d5ff',title:'text-purple-900',body:'text-purple-800'}};
+  const s=map[color]||map.blue;
+  return(
+    <div className="flex gap-3 p-4 rounded-lg mb-4" style={{background:s.bg,border:`1px solid ${s.border}`}}>
+      <span className="text-xl shrink-0">{icon}</span>
+      <div><div className={`font-semibold text-sm mb-1 ${s.title}`}>{title}</div><div className={`text-sm ${s.body}`}>{text}</div></div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// SIDEBAR
+// ─────────────────────────────────────────────
+const STEPS=[
+  {n:1,label:'Domain Selection',icon:'🌐'},
+  {n:2,label:'Market Signals',icon:'📡'},
+  {n:3,label:'Theme Generation',icon:'💡'},
+  {n:4,label:'Theme Review',icon:'🎯'},
+  {n:5,label:'Capability Match',icon:'🔧'},
+  {n:6,label:'Campaign Content',icon:'📝'},
+  {n:7,label:'Sales Chatbot',icon:'💬'},
+];
+
+function Sidebar({current,completed,onClick}){
+  return(
+    <div className="flex flex-col h-screen overflow-y-auto shrink-0" style={{width:256,background:NAVY}}>
+      <div className="p-5 border-b border-blue-800 cursor-pointer" onClick={()=>onClick(0)}>
+        <div className="text-white font-bold text-xl tracking-tight">ScaleX</div>
+        <div className="text-blue-300 text-xs mt-0.5">Market Intelligence Accelerator</div>
+      </div>
+      <nav className="flex-1 p-3">
+        <button onClick={()=>onClick(0)}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1 text-left transition-all"
+          style={current===0?{background:'rgba(255,255,255,0.14)',color:'white',boxShadow:'0 0 0 1px rgba(255,255,255,0.18)'}:{color:'#93c5fd',opacity:0.75}}>
+          <span className="text-xl shrink-0">🏠</span>
+          <div className="text-sm font-medium">Home</div>
+        </button>
+        <div className="border-t border-blue-900 my-1.5 mx-1 opacity-50"></div>
+        {STEPS.map(s=>{
+          const done=completed.includes(s.n);
+          const cur=current===s.n;
+          return(
+            <button key={s.n} onClick={()=>onClick(s.n)}
+              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg mb-0.5 text-left transition-all"
+              style={cur?{background:BLUE,color:'white',boxShadow:`0 0 14px ${BLUE}55`}:done?{color:'#93c5fd'}:{color:'#60a5fa',opacity:0.55}}>
+              <span className="text-xl shrink-0">{done?'✅':s.icon}</span>
+              <div>
+                <div className="text-xs opacity-70">Step {s.n}</div>
+                <div className="text-sm font-medium leading-tight">{s.label}</div>
+              </div>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="p-4 border-t border-blue-800 text-blue-500 text-xs">Powered by Groq AI</div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// API KEY HEADER
+// ─────────────────────────────────────────────
+function APIKeyHeader({apiKey,onSave,onDataSources,showingDataSources}){
+  const[val,setVal]=useState(apiKey);
+  const[shown,setShown]=useState(false);
+  useEffect(()=>setVal(apiKey),[apiKey]);
+  return(
+    <div className="bg-white border-b border-gray-100 px-6 py-2 flex items-center gap-3" style={{boxShadow:'0 1px 4px rgba(0,0,0,.06)'}}>
+      <span className="text-xs text-gray-500 font-medium whitespace-nowrap">Groq API Key</span>
+      <div className="flex gap-1.5 flex-1 max-w-sm">
+        <input type={shown?'text':'password'} className="flex-1 border border-gray-200 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-blue-400 bg-gray-50"
+          placeholder="gsk-..." value={val} onChange={e=>setVal(e.target.value)} onBlur={()=>onSave(val)} onKeyDown={e=>e.key==='Enter'&&onSave(val)}/>
+        <button onClick={()=>setShown(!shown)} className="text-xs text-gray-400 px-1.5 hover:text-gray-600">{shown?'Hide':'Show'}</button>
+        <button onClick={()=>onSave(val)} className="text-xs text-white px-2.5 py-1 rounded-lg transition-opacity hover:opacity-90" style={{background:BLUE}}>Save</button>
+      </div>
+      {apiKey&&(
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-green-500" style={{boxShadow:'0 0 6px #22c55e88'}}></span>
+          <span className="text-xs text-green-600 whitespace-nowrap font-medium">Connected</span>
+        </div>
+      )}
+      <button onClick={onDataSources}
+        className="ml-auto px-3 py-1.5 text-sm rounded-lg border transition-all flex items-center gap-1.5 whitespace-nowrap font-medium"
+        style={showingDataSources?{background:NAVY,color:'white',borderColor:NAVY}:{borderColor:'#e2e8f0',color:'#374151',background:'white'}}>
+        ⚙️ Data Sources
+      </button>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// DASHBOARD (Step 0)
+// ─────────────────────────────────────────────
+function Dashboard({signalCount,sourceCount,themeCount,onStart}){
+  const[today]=useState(()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}));
+  const stats=[
+    {icon:'📡',value:signalCount,label:'Market Signals',sub:'in database'},
+    {icon:'⚙️',value:sourceCount||'—',label:'Sources',sub:'configured'},
+    {icon:'💡',value:themeCount,label:'Themes',sub:'available'},
+    {icon:'📅',value:today,label:'Updated',sub:'last sync',sm:true},
+  ];
+  const how=[
+    {icon:'📡',label:'Ingest',sub:'Upload signals or fetch live data'},
+    {icon:'💡',label:'Generate',sub:'AI creates evidence-backed themes'},
+    {icon:'🔧',label:'Match',sub:'Align to company capabilities'},
+    {icon:'📝',label:'Campaign',sub:'Draft targeted sales content'},
+  ];
+  return(
+    <div className="fade-in">
+      <div className="text-center py-10 mb-8">
+        <div className="text-5xl mb-5">🎯</div>
+        <h1 className="text-4xl font-bold text-gray-900 mb-3" style={{letterSpacing:'-0.5px'}}>ScaleX Market Intelligence Accelerator</h1>
+        <p className="text-gray-500 text-lg">From scattered market signals to capability-aligned campaigns — with full traceability</p>
+      </div>
+      <div className="grid grid-cols-4 gap-4 mb-8">
+        {stats.map((s,i)=>(
+          <div key={i} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 text-center card-hover">
+            <div className="text-3xl mb-2">{s.icon}</div>
+            <div className={`font-bold text-gray-900 mb-1 ${s.sm?'text-base':'text-2xl'}`}>{s.value}</div>
+            <div className="text-xs font-medium text-gray-700">{s.label}</div>
+            <div className="text-xs text-gray-400 mt-0.5">{s.sub}</div>
+          </div>
+        ))}
+      </div>
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6 mb-8">
+        <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-5 text-center">How It Works</h3>
+        <div className="flex items-start justify-around">
+          {how.map((h,i)=>(
+            <React.Fragment key={i}>
+              <div className="text-center flex-1">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center text-2xl mx-auto mb-3" style={{background:LBLUE}}>{h.icon}</div>
+                <div className="text-sm font-semibold text-gray-800 mb-1">{h.label}</div>
+                <div className="text-xs text-gray-500 leading-snug">{h.sub}</div>
+              </div>
+              {i<how.length-1&&<div className="text-gray-300 text-xl px-1 mt-4 shrink-0">→</div>}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      <div className="text-center">
+        <button onClick={onStart}
+          className="px-10 py-4 text-white text-lg rounded-xl font-semibold hover:opacity-90 transition-all shadow-lg hover:shadow-xl"
+          style={{background:`linear-gradient(135deg,${BLUE},${NAVY})`}}>
+          Start Workflow →
+        </button>
+        <p className="text-gray-400 text-sm mt-3">Healthcare domain pre-loaded · Upload Excel to use your own data</p>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// DATA SOURCES CONFIG
+// ─────────────────────────────────────────────
+function DataSources({sources,onChange,onClose}){
+  const[l1,setL1]=useState(sources.level1_open_discovery||DEFAULT_SOURCES.level1_open_discovery);
+  const[l2,setL2]=useState(sources.level2_website_sections||[]);
+  const[l3,setL3]=useState(sources.level3_specific_urls||[]);
+  const[li,setLi]=useState(sources.linkedin_influencers||[]);
+  const[l2form,setL2form]=useState({source:'',url:'',type:'rss'});
+  const[l3form,setL3form]=useState({source:'',url:'',type:'webpage'});
+  const[liform,setLiform]=useState({source:'',url:''});
+  const[topicsText,setTopicsText]=useState((sources.level1_open_discovery?.topics||[]).join('\n'));
+
+  const flush=(nl1,nl2,nl3,nli)=>onChange({level1_open_discovery:nl1,level2_website_sections:nl2,level3_specific_urls:nl3,linkedin_influencers:nli});
+
+  const updateL1Toggle=(v)=>{const u={...l1,enabled:v};setL1(u);flush(u,l2,l3,li);};
+  const updateTopics=()=>{
+    const topics=topicsText.split('\n').map(t=>t.trim()).filter(Boolean);
+    const u={...l1,topics};setL1(u);flush(u,l2,l3,li);
+  };
+
+  const addL2=()=>{
+    if(!l2form.source.trim()||!l2form.url.trim())return;
+    const u=[...l2,{...l2form}];setL2(u);setL2form({source:'',url:'',type:'rss'});flush(l1,u,l3,li);
+  };
+  const delL2=(i)=>{const u=l2.filter((_,j)=>j!==i);setL2(u);flush(l1,u,l3,li);};
+
+  const addL3=()=>{
+    if(!l3form.source.trim()||!l3form.url.trim())return;
+    const u=[...l3,{...l3form}];setL3(u);setL3form({source:'',url:'',type:'webpage'});flush(l1,l2,u,li);
+  };
+  const delL3=(i)=>{const u=l3.filter((_,j)=>j!==i);setL3(u);flush(l1,l2,u,li);};
+
+  const addLi=()=>{
+    if(!liform.source.trim()||!liform.url.trim())return;
+    const u=[...li,{...liform}];setLi(u);setLiform({source:'',url:''});flush(l1,l2,l3,u);
+  };
+  const delLi=(i)=>{const u=li.filter((_,j)=>j!==i);setLi(u);flush(l1,l2,l3,u);};
+
+  const download=()=>{
+    const obj={level1_open_discovery:l1,level2_website_sections:l2,level3_specific_urls:l3,linkedin_influencers:li};
+    const blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sources.json';a.click();URL.revokeObjectURL(a.href);
+  };
+
+  const handleUpload=(e)=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const p=JSON.parse(ev.target.result);
+        const nl1=p.level1_open_discovery||DEFAULT_SOURCES.level1_open_discovery;
+        const nl2=p.level2_website_sections||[];
+        const nl3=p.level3_specific_urls||[];
+        const nli=p.linkedin_influencers||[];
+        setL1(nl1);setL2(nl2);setL3(nl3);setLi(nli);
+        setTopicsText((nl1.topics||[]).join('\n'));
+        flush(nl1,nl2,nl3,nli);
+      }catch{alert('Invalid sources.json — check the file format.');}
+    };
+    reader.readAsText(file);e.target.value='';
+  };
+
+  const Hdr=({title,sub})=>(
+    <div className="px-5 py-4 border-b border-blue-900" style={{background:NAVY}}>
+      <div className="font-semibold text-white text-sm">{title}</div>
+      {sub&&<div className="text-blue-300 text-xs mt-0.5">{sub}</div>}
+    </div>
+  );
+
+  const itemCls="flex items-center gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100 text-sm";
+  const inputCls="border border-gray-300 rounded px-3 py-1.5 text-sm focus:outline-none focus:border-blue-400";
+  const delBtnCls="text-red-400 hover:text-red-600 text-xs shrink-0 px-2 py-1 rounded hover:bg-red-50 transition-colors";
+
+  return(
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Data Sources</h2>
+          <p className="text-gray-500 mt-1 text-sm">Configure how market intelligence signals are discovered and collected</p>
+        </div>
+        <div className="flex gap-2">
+          <label className="cursor-pointer px-3 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
+            <span>📂</span> Upload sources.json
+            <input type="file" accept=".json" className="hidden" onChange={handleUpload}/>
+          </label>
+          <button onClick={download} className="px-3 py-2 text-sm text-white rounded-lg hover:opacity-90 flex items-center gap-1.5" style={{background:BLUE}}>
+            <span>⬇️</span> Download sources.json
+          </button>
+        </div>
+      </div>
+
+      {/* Level 1 */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-5 overflow-hidden">
+        <Hdr title="Level 1: Open Discovery" sub="AI suggests market trends from these topics"/>
+        <div className="p-5">
+          <div className="flex items-center gap-3 mb-4">
+            <button onClick={()=>updateL1Toggle(!l1.enabled)}
+              className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none"
+              style={{background:l1.enabled?BLUE:'#d1d5db'}}>
+              <span className="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+                style={{transform:l1.enabled?'translateX(24px)':'translateX(4px)'}}/>
+            </button>
+            <span className="text-sm font-medium text-gray-700">{l1.enabled?'Enabled — AI will discover signals for configured topics':'Disabled'}</span>
+          </div>
+          <label className="block text-xs font-medium text-gray-600 mb-1.5">Topics (one per line)</label>
+          <textarea className={`w-full ${inputCls} resize-y`} rows={4}
+            placeholder={"Healthcare AI\nRevenue Cycle Automation\nCMS Interoperability 2026"}
+            value={topicsText} onChange={e=>setTopicsText(e.target.value)} onBlur={updateTopics}/>
+          <div className="flex items-center gap-3 mt-2">
+            <button onClick={updateTopics} className="text-xs text-white px-3 py-1.5 rounded hover:opacity-90" style={{background:BLUE}}>Save Topics</button>
+            {l1.topics?.length>0&&<span className="text-xs text-green-600">✓ {l1.topics.length} topic{l1.topics.length>1?'s':''} saved</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* Level 2 */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-5 overflow-hidden">
+        <Hdr title="Level 2: Website Sections" sub="Give website sections where blogs are published — agent pulls from here"/>
+        <div className="p-5">
+          {l2.length>0&&(
+            <div className="mb-4 space-y-2">
+              {l2.map((item,i)=>(
+                <div key={i} className={itemCls}>
+                  <span className="text-xs px-2 py-0.5 rounded-full text-white shrink-0" style={{background:BLUE}}>{item.type}</span>
+                  <span className="font-medium text-gray-800 shrink-0 w-36 truncate">{item.source}</span>
+                  <span className="text-gray-400 text-xs truncate flex-1">{item.url}</span>
+                  <button onClick={()=>delL2(i)} className={delBtnCls}>✕ Delete</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="border border-dashed border-gray-300 rounded-lg p-4">
+            <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Add Website / RSS Source</div>
+            <div className="grid grid-cols-3 gap-2">
+              <input className={inputCls} placeholder="Source name (e.g. HIMSS Blog)"
+                value={l2form.source} onChange={e=>setL2form(p=>({...p,source:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addL2()}/>
+              <input className={inputCls} placeholder="https://..."
+                value={l2form.url} onChange={e=>setL2form(p=>({...p,url:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addL2()}/>
+              <div className="flex gap-2">
+                <select className={`flex-1 ${inputCls}`} value={l2form.type} onChange={e=>setL2form(p=>({...p,type:e.target.value}))}>
+                  <option value="rss">RSS</option>
+                  <option value="webpage">Webpage</option>
+                </select>
+                <button onClick={addL2} className="px-3 py-1.5 text-sm text-white rounded hover:opacity-90 shrink-0" style={{background:BLUE}}>+ Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Level 3 */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-5 overflow-hidden">
+        <Hdr title="Level 3: Specific URLs to Monitor" sub="Give exact blog, report, or event agenda URLs to monitor"/>
+        <div className="p-5">
+          {l3.length>0&&(
+            <div className="mb-4 space-y-2">
+              {l3.map((item,i)=>(
+                <div key={i} className={itemCls}>
+                  <span className="text-xs px-2 py-0.5 rounded-full text-white shrink-0" style={{background:'#7c3aed'}}>{item.type}</span>
+                  <span className="font-medium text-gray-800 shrink-0 w-36 truncate">{item.source}</span>
+                  <span className="text-gray-400 text-xs truncate flex-1">{item.url}</span>
+                  <button onClick={()=>delL3(i)} className={delBtnCls}>✕ Delete</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="border border-dashed border-gray-300 rounded-lg p-4">
+            <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Add Specific URL</div>
+            <div className="grid grid-cols-3 gap-2">
+              <input className={inputCls} placeholder="Source name"
+                value={l3form.source} onChange={e=>setL3form(p=>({...p,source:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addL3()}/>
+              <input className={inputCls} placeholder="https://..."
+                value={l3form.url} onChange={e=>setL3form(p=>({...p,url:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addL3()}/>
+              <div className="flex gap-2">
+                <select className={`flex-1 ${inputCls}`} value={l3form.type} onChange={e=>setL3form(p=>({...p,type:e.target.value}))}>
+                  <option value="webpage">Webpage</option>
+                  <option value="event">Event</option>
+                </select>
+                <button onClick={addL3} className="px-3 py-1.5 text-sm text-white rounded hover:opacity-90 shrink-0" style={{background:BLUE}}>+ Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* LinkedIn */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-5 overflow-hidden">
+        <Hdr title="LinkedIn Influencers (Optional)" sub="Add influencer profiles to monitor (requires Phantombuster export)"/>
+        <div className="p-5">
+          {li.length>0&&(
+            <div className="mb-4 space-y-2">
+              {li.map((item,i)=>(
+                <div key={i} className={itemCls}>
+                  <span className="text-lg shrink-0">👤</span>
+                  <span className="font-medium text-gray-800 shrink-0 w-36 truncate">{item.source}</span>
+                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs truncate flex-1">{item.url}</a>
+                  <button onClick={()=>delLi(i)} className={delBtnCls}>✕ Delete</button>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="border border-dashed border-gray-300 rounded-lg p-4">
+            <div className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Add Influencer</div>
+            <div className="flex gap-2">
+              <input className={`${inputCls} w-52 shrink-0`} placeholder="Name"
+                value={liform.source} onChange={e=>setLiform(p=>({...p,source:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addLi()}/>
+              <input className={`flex-1 ${inputCls}`} placeholder="https://linkedin.com/in/..."
+                value={liform.url} onChange={e=>setLiform(p=>({...p,url:e.target.value}))} onKeyDown={e=>e.key==='Enter'&&addLi()}/>
+              <button onClick={addLi} className="px-3 py-1.5 text-sm text-white rounded hover:opacity-90 shrink-0" style={{background:BLUE}}>+ Add</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="text-center py-4">
+        <button onClick={onClose} className="px-6 py-2.5 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 hover:border-gray-400 transition-all">
+          ← Back to Workflow
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// STEP 1 — DOMAIN SELECTOR
+// ─────────────────────────────────────────────
+const DOMAINS=[
+  {id:'Healthcare',icon:'🏥',desc:'Payers, providers, health systems',pre:true},
+  {id:'Retail',icon:'🛒',desc:'Retail tech & commerce platforms',pre:false},
+  {id:'Banking',icon:'🏦',desc:'Financial services & fintech',pre:false},
+  {id:'AI & Automation',icon:'🤖',desc:'AI/ML & automation platforms',pre:false},
+  {id:'Cloud',icon:'☁️',desc:'Cloud infrastructure & DevOps',pre:false},
+  {id:'App Modernization',icon:'🔄',desc:'Legacy modernization & migration',pre:false},
+];
+
+function DomainSelector({apiKey,onDomainAndSignals}){
+  const[loading,setLoading]=useState(null);
+  const[err,setErr]=useState(null);
+
+  const pick=async(d)=>{
+    if(d.pre){onDomainAndSignals(d.id,HEALTHCARE_DATA.HealthcareMarketSignals);return;}
+    if(!apiKey){setErr('Enter your Anthropic API key at the top before fetching live signals.');return;}
+    setLoading(d.id);setErr(null);
+    try{
+      const data=await callClaude(apiKey,{
+        system:'You are a market intelligence researcher. Use web search to find recent signals. Return ONLY valid JSON — no markdown, no preamble.',
+        user:`Search for 15-20 recent market intelligence articles (last 90 days) about ${d.id} technology trends, enterprise IT spending, vendor announcements, and analyst reports.
+
+For each article found, return a signal object. Return a JSON array:
+[{"Title":"specific article headline","Source":"publication name","Summary":"2-sentence key insight","PublishedDate":"YYYY-MM-DD","Category":"AI|Cloud|Security|Analytics|Automation|Digital Transformation|Data","BuyerPersona":"e.g. CIO, CTO","TrendScore":85,"WhyNow":"specific regulation, statistic, or event with date or number"}]
+
+Return ONLY the JSON array.`,
+        maxTokens:4000,
+        tools:[{type:'web_search_20250305',name:'web_search'}]
+      });
+      const text=extractText(data);
+      const sigs=parseJSON(text);
+      onDomainAndSignals(d.id,Array.isArray(sigs)?sigs:[]);
+    }catch(e){
+      setErr(`Failed to fetch signals for ${d.id}: ${e.message}`);
+    }finally{setLoading(null);}
+  };
+
+  return(
+    <div>
+      <div className="mb-8">
+        <h2 className="text-2xl font-bold text-gray-900">Select Your Target Domain</h2>
+        <p className="text-gray-500 mt-1">Choose a domain to load market intelligence signals and begin the workflow</p>
+      </div>
+      {err&&<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{err}</div>}
+      <div className="grid grid-cols-3 gap-4">
+        {DOMAINS.map(d=>(
+          <button key={d.id} onClick={()=>pick(d)} disabled={loading===d.id}
+            className="p-5 rounded-xl border-2 border-gray-200 hover:border-blue-400 text-left transition-all hover:shadow-md group bg-white">
+            <div className="text-3xl mb-3">{d.icon}</div>
+            <div className="font-semibold text-gray-900 group-hover:text-blue-700 text-sm">{d.id}</div>
+            <div className="text-xs text-gray-500 mt-1">{d.desc}</div>
+            <div className="mt-3 text-xs flex items-center gap-1" style={{color:BLUE}}>
+              {loading===d.id?(<><span className="spin">⏳</span> Fetching...</>):d.pre?'✓ 20 signals pre-loaded':'🔍 Fetch live signals'}
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// STEP 2 — MARKET SIGNALS
+// ─────────────────────────────────────────────
+function SignalCard({sig}){
+  const[traceOpen,setTraceOpen]=useState(false);
+  const hasURL=sig.SourceURL&&sig.SourceURL.startsWith('http');
+  const isWeb=!hasURL&&sig.InputLevel&&sig.InputLevel.toLowerCase().includes('web discovery');
+  const stype=hasURL?'verified':isWeb?'web':'ai';
+  const isGenericLinkedIn=/^https?:\/\/(www\.)?linkedin\.com\/?$/.test(sig.SourceURL||'');
+  const catColor=getCatColor(sig.Category);
+  return(
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden card-hover"
+      style={{borderLeft:`4px solid ${catColor}`}}>
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <h3 className="font-semibold text-gray-900 text-sm leading-snug flex-1">{sig.Title}</h3>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {stype==='verified'&&<span style={{background:'#dcfce7',color:'#166534',fontSize:'10px',padding:'2px 7px',borderRadius:20,fontWeight:600,whiteSpace:'nowrap'}}>✓ Verified</span>}
+            {stype==='web'&&<span style={{background:'#dbeafe',color:'#1e40af',fontSize:'10px',padding:'2px 7px',borderRadius:20,fontWeight:600,whiteSpace:'nowrap'}}>🔍 Web</span>}
+            {stype==='ai'&&<span style={{background:'#f1f5f9',color:'#64748b',fontSize:'10px',padding:'2px 7px',borderRadius:20,fontWeight:600}}>AI</span>}
+            <TrendBadge score={sig.TrendScore}/>
+          </div>
+        </div>
+        <p className="text-gray-600 text-xs leading-relaxed mb-3 line-clamp-2">{sig.Summary}</p>
+        <div className="flex flex-wrap gap-1.5 mb-2">
+          <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{background:BLUE}}>{sig.Source}</span>
+          <span className="text-xs px-2 py-0.5 rounded-full font-medium" style={{background:catColor+'22',color:catColor}}>{sig.Category}</span>
+        </div>
+        <div className="text-xs text-gray-400 mb-1">👤 {sig.BuyerPersona}</div>
+        {sig.WhyNow&&<div className="text-xs italic rounded px-2 py-1 mt-1" style={{background:LBLUE,color:'#1d4ed8'}}>{sig.WhyNow}</div>}
+        <button onClick={()=>setTraceOpen(o=>!o)}
+          className="mt-2 text-xs flex items-center gap-1 hover:text-blue-700 transition-colors font-medium"
+          style={{color:BLUE}}>
+          🔍 Trace Source {traceOpen?'▲':'▼'}
+        </button>
+      </div>
+      {traceOpen&&(
+        <div className="px-4 pb-4 pt-2 text-xs space-y-1.5" style={{background:'#f9fafb',borderLeft:`3px solid ${BLUE}`}}>
+          {stype==='ai'&&(
+            <div className="rounded px-3 py-2" style={{background:'#f1f5f9',color:'#64748b',border:'1px solid #e2e8f0'}}>
+              <span className="font-medium">AI Suggestion</span> — This is an AI-generated suggestion, not yet verified against a live source. Treat as a starting point.
+            </div>
+          )}
+          {sig.WhyThisSignal&&<div><span className="font-medium text-gray-600">Why this signal: </span><span className="text-gray-500">{sig.WhyThisSignal}</span></div>}
+          {sig.SourceArticles&&<div><span className="font-medium text-gray-600">Source article: </span><span className="text-gray-500">{sig.SourceArticles}</span></div>}
+          {sig.Author&&<div><span className="font-medium text-gray-600">Published by: </span><span className="text-gray-500">{sig.Author}</span></div>}
+          {sig.PublishedDate&&<div><span className="font-medium text-gray-600">Published date: </span><span className="text-gray-500">{sig.PublishedDate}</span></div>}
+          <div><span className="font-medium text-gray-600">Read original: </span>
+            {stype==='verified'&&isGenericLinkedIn
+              ?<span className="text-gray-500">Source: LinkedIn post (manually added)</span>
+              :stype==='verified'
+              ?<a href={sig.SourceURL} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline break-all" style={{color:'#166534'}}>{sig.SourceURL}</a>
+              :stype==='web'&&sig.SourceURL
+              ?<a href={sig.SourceURL} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">{sig.SourceURL}</a>
+              :<span className="text-gray-400">Source: embedded data</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SOURCE_PILL_COLORS=['#2563eb','#7c3aed','#0891b2','#16a34a','#ea580c','#db2777','#d97706','#0d9488','#dc2626','#6366f1'];
+function getSourceColor(name,idx){
+  const n=name.toLowerCase();
+  if(n.includes('linkedin'))return'#0a66c2';
+  if(n.includes('rss')||n.includes('feed'))return'#f97316';
+  if(n.includes('cms')||n.includes('government')||n.includes('federal')||n.includes('regulation'))return'#16a34a';
+  if(n.includes('himss')||n.includes('conference')||n.includes('summit'))return'#7c3aed';
+  if(n.includes('gartner')||n.includes('forrester')||n.includes('idc'))return'#0891b2';
+  if(n.includes('deloitte')||n.includes('mckinsey')||n.includes('kpmg')||n.includes('pwc'))return'#1e40af';
+  if(n.includes('report')||n.includes('industry'))return'#0d9488';
+  if(n.includes('ai')||n.includes('openai')||n.includes('groq'))return'#db2777';
+  return SOURCE_PILL_COLORS[idx%SOURCE_PILL_COLORS.length];
+}
+function MarketSignals({signals,domain,onUpload,onNext}){
+  const[ts]=useState(()=>new Date().toLocaleString());
+  const sourceCounts=signals.reduce((acc,s)=>{const k=s.Source||'Unknown';acc[k]=(acc[k]||0)+1;return acc;},{});
+  const sortedSources=Object.entries(sourceCounts).sort((a,b)=>b[1]-a[1]);
+  const visibleSources=sortedSources.slice(0,8);
+  const hiddenCount=sortedSources.slice(8).reduce((s,[,c])=>s+c,0);
+  return(
+    <div className="fade-in">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Market Signals — {domain}</h2>
+        </div>
+        <div className="flex gap-2">
+          <label className="cursor-pointer px-3 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-1.5">
+            <span>📂</span>Upload Excel
+            <input type="file" accept=".xlsx,.xls" className="hidden" onChange={onUpload}/>
+          </label>
+          <button onClick={onNext} className="px-4 py-2 text-sm text-white rounded-lg hover:opacity-90 transition-opacity" style={{background:BLUE}}>Generate Themes →</button>
+        </div>
+      </div>
+      {signals.length>0&&(
+        <div className="bg-white rounded-xl border border-gray-100 shadow-sm px-4 py-3 mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="text-sm font-semibold text-gray-700 shrink-0">{signals.length} signals from:</span>
+          <div className="flex flex-wrap gap-1.5 flex-1">
+            {visibleSources.map(([src,cnt],i)=>(
+              <span key={src}
+                className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1 rounded-full"
+                style={{background:getSourceColor(src,i)+'1a',color:getSourceColor(src,i),border:`1px solid ${getSourceColor(src,i)}33`}}>
+                <span className="font-bold">{cnt}</span> {src}
+              </span>
+            ))}
+            {hiddenCount>0&&(
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full" style={{background:'#f1f5f9',color:'#64748b'}}>
+                +{hiddenCount} more
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+            <span className="w-2 h-2 rounded-full bg-green-400" style={{boxShadow:'0 0 5px #4ade8088'}}></span>
+            <span className="text-xs text-gray-500 font-medium whitespace-nowrap">Last synced: {ts}</span>
+          </div>
+        </div>
+      )}
+      {signals.length===0?(
+        <div className="text-center py-20">
+          <div className="text-5xl mb-4">📡</div>
+          <h3 className="text-lg font-semibold text-gray-700 mb-2">No signals loaded</h3>
+          <p className="text-gray-400 text-sm">Select a domain in Step 1 or upload an Excel file to load market signals.</p>
+        </div>
+      ):(
+        <div className="grid grid-cols-2 gap-5">
+          {signals.map((s,i)=><SignalCard key={i} sig={s}/>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// STEP 3 — THEME GENERATION
+// ─────────────────────────────────────────────
+const THEME_SYSTEM=`You are a senior IT services campaign strategist. Your job is to generate evidence-backed campaign themes from real market intelligence data. Rules:
+- Every theme MUST cite specific signal titles from the provided data — no invented signals
+- WhyNow MUST reference a specific regulation, statistic, or dated event — never generic phrases
+- TrendScore must reflect actual signal scores from the data
+- Never use: cutting-edge, transformative, game-changing, best-in-class
+- Return ONLY valid JSON array — no preamble, no markdown fences`;
+
+function ThemeGeneration({apiKey,signals,domain,fallback,onDone}){
+  const[loading,setLoading]=useState(false);
+  const[err,setErr]=useState(null);
+  const[raw,setRaw]=useState(null);
+  const[showRaw,setShowRaw]=useState(false);
+
+  const run=async()=>{
+    if(!apiKey){setErr('API key required.');return;}
+    setLoading(true);setErr(null);setRaw(null);
+    try{
+      const data=await callClaude(apiKey,{
+        system:THEME_SYSTEM,
+        user:`Given these market signals for the ${domain} domain:
+${JSON.stringify(signals,null,2)}
+
+Generate exactly 5 campaign-worthy themes. Return a JSON array of 5 objects:
+[{
+  "themeTitle": "string (sharp, specific, max 8 words)",
+  "explanation": "string (exactly 2 sentences — what and why it matters)",
+  "supportingEvidence": ["EXACT signal Title strings from the data above"],
+  "buyerPersona": "string (specific job titles from the signal data)",
+  "whyNow": "string (cite a specific regulation/statistic/event with date or number)",
+  "trendScore": 0,
+  "capabilityHint": "string (what type of IT service capability would align)"
+}]
+Return ONLY the JSON array. No preamble. No markdown.`,
+        maxTokens:3000
+      });
+      const text=extractText(data);
+      setRaw(text);
+      const themes=parseJSON(text);
+      onDone(themes);
+    }catch(e){
+      setErr(e.message);
+      if(fallback?.length){
+        onDone(fallback.map(t=>({
+          themeTitle:t.ThemeTitle||t.themeTitle,
+          explanation:t.Explanation||t.explanation,
+          supportingEvidence:typeof(t.SupportingEvidence||t.supportingEvidence)==='string'?(t.SupportingEvidence||t.supportingEvidence).split(',').map(s=>s.trim()):(t.supportingEvidence||[]),
+          buyerPersona:t.BuyerPersona||t.buyerPersona,
+          whyNow:t.WhyNow||t.whyNow,
+          trendScore:t.TrendScore||t.trendScore||80,
+          capabilityHint:t.capabilityHint||''
+        })));
+      }
+    }finally{setLoading(false);}
+  };
+
+  return(
+    <div>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Generate Campaign Themes</h2>
+        <p className="text-gray-500 mt-1">Claude will analyse {signals.length} signals and generate 5 evidence-backed campaign themes</p>
+      </div>
+      {err&&(
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+          {err}{fallback?.length>0?' — Loaded fallback themes from embedded data.':''}
+          {raw&&<button onClick={()=>setShowRaw(!showRaw)} className="ml-2 underline text-red-500">{showRaw?'Hide':'Show'} debug</button>}
+          {showRaw&&raw&&<pre className="mt-2 p-2 bg-gray-900 text-green-300 rounded text-xs overflow-auto max-h-32">{raw}</pre>}
+        </div>
+      )}
+      <button onClick={run} disabled={loading}
+        className="px-6 py-3 text-white rounded-lg font-medium flex items-center gap-2 hover:opacity-90 transition-opacity"
+        style={{background:BLUE}}>
+        {loading?<><span className="spin">⏳</span>Analysing signals...</>:<><span>💡</span>Generate 5 Campaign Themes</>}
+      </button>
+      {loading&&<div className="mt-6 grid grid-cols-1 gap-4">{[1,2,3].map(i=><SkeletonCard key={i}/>)}</div>}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// STEP 4 — THEME REVIEW
+// ─────────────────────────────────────────────
+function ThemeScorePanel({score}){
+  const dims=[
+    {k:'recency',l:'Recency'},{k:'frequency',l:'Frequency'},{k:'urgency',l:'Urgency'},
+    {k:'industryRelevance',l:'Industry Relevance'},{k:'capabilityAlignment',l:'Capability Alignment'},
+    {k:'campaignReadiness',l:'Campaign Readiness'},{k:'pocAcceleratorPotential',l:'POC / Accelerator Potential'}
+  ];
+  return(
+    <div className="border-t border-gray-100 p-5 bg-gray-50">
+      <div className="flex items-center gap-4 mb-4">
+        <div className="text-3xl font-bold" style={{color:BLUE}}>{score.overallScore}/10</div>
+        <div><div className="font-semibold text-gray-800 text-sm">Overall Score</div><div className="text-gray-600 text-xs mt-0.5">{score.recommendation}</div></div>
+      </div>
+      <div className="space-y-2">
+        {dims.map(d=>{
+          const dim=score[d.k];if(!dim)return null;
+          const pct=(dim.score/10)*100;
+          return(
+            <div key={d.k}>
+              <div className="flex justify-between text-xs mb-0.5"><span className="text-gray-600">{d.l}</span><span className="font-medium">{dim.score}/10</span></div>
+              <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div className="h-full rounded-full" style={{width:`${pct}%`,background:pct>=70?'#22c55e':pct>=50?'#eab308':'#f97316',transition:'width .5s'}}></div>
+              </div>
+              <div className="text-xs text-gray-400 mt-0.5">{dim.rationale}</div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function SourceTrustPanel({srcSignals}){
+  const INDEPENDENT=['deloitte','mckinsey','gartner','cms','himss','healthcare it news',"becker's",'modern healthcare','hhs','fda','ama','advisory board','accenture','pwc','forrester','idc','kpmg','hfma','nejm','jama'];
+  const BIASED=['linkedin','ai market analysis','vendor blog','press release','company blog','marketing'];
+
+  const counts={};
+  srcSignals.forEach(s=>{const src=s.Source||'Unknown';counts[src]=(counts[src]||0)+1;});
+  const entries=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const total=srcSignals.length;
+
+  const hasBiasSrc=entries.some(([src])=>BIASED.some(p=>src.toLowerCase().includes(p)));
+  const top=entries[0]||['Unknown',0];
+  const topPct=total>0?top[1]/total:0;
+  const isSingleDom=(topPct>=0.6&&total>1)||(entries.length===1);
+  const isBiased=hasBiasSrc||isSingleDom;
+
+  const indepCount=entries.filter(([src])=>INDEPENDENT.some(p=>src.toLowerCase().includes(p))).length;
+  const isWell=!isBiased&&indepCount>=2;
+
+  let biasLabel='';
+  if(hasBiasSrc){const b=entries.find(([src])=>BIASED.some(p=>src.toLowerCase().includes(p)));biasLabel=b?b[0]:'vendor/LinkedIn sources';}
+  else if(isSingleDom){biasLabel=total>1?`${top[0]} (${Math.round(topPct*100)}% of signals)`:top[0];}
+
+  const breakdown=entries.map(([s,c])=>`${c} ${s}`).join(', ');
+  return(
+    <div className="border-t border-gray-100 px-5 py-4" style={{background:'#fafafa'}}>
+      <div className="text-xs font-semibold text-gray-700 mb-3">🔒 Source Trust</div>
+      {isBiased?(
+        <div className="rounded-lg px-4 py-3 text-xs mb-3" style={{background:'#fff7ed',border:'1px solid #fb923c',color:'#9a3412'}}>
+          ⚠ Bias Alert: This theme relies mainly on <strong>{biasLabel}</strong> rather than independent analyst data (Deloitte, McKinsey, Gartner, CMS). Treat as directional, not confirmed.
+        </div>
+      ):isWell?(
+        <div className="rounded-lg px-4 py-3 text-xs mb-3" style={{background:'#f0fdf4',border:'1px solid #86efac',color:'#166534'}}>
+          ✓ Well-sourced: This theme is backed by independent, diverse sources.
+        </div>
+      ):(
+        <div className="rounded-lg px-4 py-3 text-xs mb-3" style={{background:'#f8fafc',border:'1px solid #cbd5e1',color:'#475569'}}>
+          ℹ Mixed sources: Review signal origins below for full context.
+        </div>
+      )}
+      <div className="text-xs text-gray-500 mb-3">Sources: {breakdown}</div>
+      <div className="text-xs text-gray-400 italic">Independent analyst sources are weighted higher than vendor marketing to prevent narrative bias.</div>
+    </div>
+  );
+}
+
+function ThemeReview({themes,apiKey,capabilities,domain,signals=[],onSelect}){
+  const[scoring,setScoring]=useState({});
+  const[scores,setScores]=useState({});
+  const[traceOpen,setTraceOpen]=useState({});
+
+  const scoreTheme=async(theme,idx)=>{
+    if(!apiKey)return;
+    setScoring(p=>({...p,[idx]:true}));
+    try{
+      const data=await callClaude(apiKey,{
+        system:'You are a campaign strategy evaluator. Score themes objectively. Return ONLY valid JSON.',
+        user:`Score this theme for a ${theme.buyerPersona} buyer in ${domain}:
+${JSON.stringify(theme,null,2)}
+Available capabilities: ${JSON.stringify(capabilities,null,2)}
+Return JSON with scores 1-10 each:
+{"recency":{"score":0,"rationale":""},"frequency":{"score":0,"rationale":""},"urgency":{"score":0,"rationale":""},"industryRelevance":{"score":0,"rationale":""},"capabilityAlignment":{"score":0,"rationale":""},"campaignReadiness":{"score":0,"rationale":""},"pocAcceleratorPotential":{"score":0,"rationale":""},"overallScore":0,"recommendation":""}
+No preamble.`,
+        maxTokens:1000
+      });
+      setScores(p=>({...p,[idx]:parseJSON(extractText(data))}));
+    }catch(e){console.error(e);}
+    finally{setScoring(p=>({...p,[idx]:false}));}
+  };
+
+  return(
+    <div>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Review Campaign Themes</h2>
+        <p className="text-gray-500 mt-1">Select the theme that best aligns with your campaign goals to proceed</p>
+      </div>
+      <div className="space-y-5">
+        {themes.map((t,i)=>{
+          const evList=(Array.isArray(t.supportingEvidence)?t.supportingEvidence:[t.supportingEvidence]).filter(Boolean);
+          const srcSignals=evList.map(ev=>signals.find(s=>s.Title===ev)).filter(Boolean);
+          return(
+            <div key={i} className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden slide-up">
+              <div className="p-5">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-3 flex-1">
+                    <h3 className="font-bold text-gray-900 text-lg leading-tight">{t.themeTitle}</h3>
+                    <TrendBadge score={t.trendScore}/>
+                  </div>
+                </div>
+                <p className="text-gray-600 text-sm mb-3">{t.explanation}</p>
+
+                <div className="flex items-start gap-2 p-3 rounded-lg mb-3 text-sm" style={{background:LBLUE,borderLeft:`3px solid ${BLUE}`}}>
+                  <span>🕐</span>
+                  <div><span className="font-semibold text-blue-900">Why Now: </span><span className="text-blue-800 italic">{t.whyNow}</span></div>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  {evList.map((ev,j)=>(
+                    <span key={j} className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200">📌 {ev}</span>
+                  ))}
+                </div>
+
+                <div className="text-xs text-gray-400 mb-2">👤 {t.buyerPersona}</div>
+                {t.capabilityHint&&<div className="text-xs rounded px-2 py-1 inline-block mb-3 bg-purple-50 text-purple-700">🔧 {t.capabilityHint}</div>}
+
+                {srcSignals.length>0&&(
+                  <div className="mt-1 mb-3">
+                    <button onClick={()=>setTraceOpen(o=>({...o,[i]:!o[i]}))}
+                      className="text-xs flex items-center gap-1 hover:text-blue-700 transition-colors font-medium"
+                      style={{color:BLUE}}>
+                      🔍 Trace Sources ({srcSignals.length} signal{srcSignals.length>1?'s':''}) {traceOpen[i]?'▲':'▼'}
+                    </button>
+                    {traceOpen[i]&&(
+                      <div className="mt-2 space-y-2 text-xs p-3 rounded-lg" style={{background:'#f9fafb',borderLeft:`3px solid ${BLUE}`}}>
+                        {srcSignals.map((s,j)=>(
+                          <div key={j} className="border-b border-gray-100 pb-2 last:border-0 last:pb-0">
+                            <div className="font-medium text-gray-700 mb-0.5">📌 {s.Title}</div>
+                            {s.WhyThisSignal&&<div className="text-gray-500 mb-0.5">Why: {s.WhyThisSignal}</div>}
+                            {s.SourceArticles&&<div className="text-gray-500 mb-0.5">Article: {s.SourceArticles}</div>}
+                            {s.Author&&<div className="text-gray-500 mb-0.5">By: {s.Author}</div>}
+                            {s.PublishedDate&&<div className="text-gray-500 mb-0.5">Date: {s.PublishedDate}</div>}
+                            {s.SourceURL
+                              ?<a href={s.SourceURL} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">{s.SourceURL}</a>
+                              :<span className="text-gray-400">Source: embedded data</span>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex gap-2 mt-2">
+                  <button onClick={()=>onSelect(t)}
+                    className="px-4 py-2 text-sm text-white rounded-lg font-medium hover:opacity-90 transition-opacity"
+                    style={{background:BLUE}}>
+                    Select This Theme →
+                  </button>
+                  <button onClick={()=>scoreTheme(t,i)} disabled={scoring[i]}
+                    className="px-4 py-2 text-sm border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">
+                    {scoring[i]?<><span className="spin">⏳</span> Scoring...</>:'📊 Score Theme'}
+                  </button>
+                </div>
+              </div>
+              {scores[i]&&<ThemeScorePanel score={scores[i]}/>}
+              {scores[i]&&srcSignals.length>0&&<SourceTrustPanel srcSignals={srcSignals}/>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// STEP 5 — CAPABILITY MATCHING
+// ─────────────────────────────────────────────
+const CAP_SYSTEM=`You are an IT services solution architect. Match campaign themes to internal company capabilities with precision. Rules:
+- Only reference capabilities that exist in the provided capabilities data
+- AcceleratorName and PastProjectReference must be cited exactly as they appear in the data
+- The differentiator must include a specific metric from PastProjectReference (e.g. 60% reduction)
+- Return ONLY valid JSON — no preamble, no markdown`;
+
+function CapabilityMatching({apiKey,theme,capabilities,onDone}){
+  const[loading,setLoading]=useState(false);
+  const[match,setMatch]=useState(null);
+  const[err,setErr]=useState(null);
+
+  useEffect(()=>{if(theme&&!match)run();},[theme]);
+
+  const run=async()=>{
+    if(!apiKey){setErr('API key required.');return;}
+    setLoading(true);setErr(null);
+    try{
+      const data=await callClaude(apiKey,{
+        system:CAP_SYSTEM,
+        user:`Selected Theme: ${theme.themeTitle}
+Explanation: ${theme.explanation}
+WhyNow: ${theme.whyNow}
+Buyer Persona: ${theme.buyerPersona}
+Internal Company Capabilities:
+${JSON.stringify(capabilities,null,2)}
+
+Return a single JSON object:
+{
+  "primaryCapabilities": [{"name":"exact CapabilityName from data","acceleratorName":"exact AcceleratorName from data","pastProjectRef":"exact PastProjectReference from data","whyThisFits":"1 sentence connecting capability to the theme's WhyNow"}],
+  "supportingCapabilities": ["CapabilityName strings"],
+  "solutionAngle": "how capabilities combine — must mention specific accelerator names",
+  "differentiator": "cite a specific metric from PastProjectReference",
+  "acceleratorSuggestion": "AcceleratorName + 1-line pitch + deployment timeline if available"
+}`,
+        maxTokens:2000
+      });
+      const m=parseJSON(extractText(data));
+      setMatch(m);onDone(m);
+    }catch(e){setErr(e.message);}
+    finally{setLoading(false);}
+  };
+
+  if(loading)return(<div><h2 className="text-2xl font-bold text-gray-900 mb-6">Matching Capabilities…</h2><div className="space-y-3">{[1,2,3].map(i=><SkeletonCard key={i}/>)}</div></div>);
+  if(err)return(<div><h2 className="text-2xl font-bold text-gray-900 mb-4">Capability Match</h2><div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{err}</div><button onClick={run} className="mt-3 px-4 py-2 text-sm text-white rounded-lg" style={{background:BLUE}}>Retry</button></div>);
+  if(!match)return null;
+
+  return(
+    <div>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Capability Match</h2>
+        <p className="text-gray-500 mt-1 text-sm">Theme: <span className="font-medium text-gray-700">{theme.themeTitle}</span></p>
+      </div>
+
+      <InfoBanner icon="🎯" title="Solution Angle" text={match.solutionAngle} color="blue"/>
+      <InfoBanner icon="✅" title="Differentiator" text={match.differentiator} color="green"/>
+      <InfoBanner icon="🚀" title="Recommended Accelerator" text={match.acceleratorSuggestion} color="purple"/>
+
+      <h3 className="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">Primary Capabilities</h3>
+      <div className="space-y-3 mb-5">
+        {(match.primaryCapabilities||[]).map((cap,i)=>(
+          <div key={i} className="bg-white border border-gray-200 rounded-lg p-4">
+            <div className="font-semibold text-gray-900 mb-2">{cap.name}</div>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              <span className="text-xs px-2 py-1 text-white rounded-full" style={{background:BLUE}}>{cap.acceleratorName}</span>
+              <span className="text-xs px-2 py-1 bg-amber-50 text-amber-700 rounded-full border border-amber-200">📁 Ref: {(cap.pastProjectRef||'').substring(0,70)}{(cap.pastProjectRef||'').length>70?'…':''}</span>
+            </div>
+            <p className="text-sm text-gray-600">{cap.whyThisFits}</p>
+          </div>
+        ))}
+      </div>
+
+      {match.supportingCapabilities?.length>0&&(
+        <div>
+          <h3 className="font-semibold text-gray-700 mb-2 text-sm uppercase tracking-wide">Supporting Capabilities</h3>
+          <div className="flex flex-wrap gap-2">
+            {match.supportingCapabilities.map((c,i)=>(
+              <span key={i} className="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full">{c}</span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// STEP 6 — CAMPAIGN CONTENT
+// ─────────────────────────────────────────────
+const TONES=[
+  {id:'Professional',desc:'Clear, direct, fact-led'},
+  {id:'Consultative',desc:'Insight-led, asks questions'},
+  {id:'Challenger',desc:"Challenges prospect's assumption"},
+];
+
+const CAMP_SYSTEM=`You are a B2B sales content writer for an IT services company. Rules:
+- Every content piece must reference a specific market signal or statistic
+- Every content piece must mention a specific accelerator or past project metric
+- LinkedIn message must be under 280 characters — count carefully
+- Email subject lines must create curiosity without being clickbait
+- Talking points must be QUESTIONS or INSIGHTS, not feature lists
+- Challenger tone = open by challenging a belief the prospect currently holds
+- Never use: cutting-edge, transformative, game-changing, innovative
+- Return ONLY valid JSON — no preamble, no markdown`;
+
+function CampaignContent({apiKey,theme,match,onDone}){
+  const[tone,setTone]=useState('Professional');
+  const[loading,setLoading]=useState(false);
+  const[content,setContent]=useState(null);
+  const[err,setErr]=useState(null);
+  const[raw,setRaw]=useState(null);
+  const[showRaw,setShowRaw]=useState(false);
+  const[tab,setTab]=useState('brief');
+
+  const generate=async(selectedTone)=>{
+    const t=selectedTone||tone;
+    if(!apiKey){setErr('API key required.');return;}
+    setLoading(true);setErr(null);setRaw(null);
+    try{
+      const data=await callClaude(apiKey,{
+        system:CAMP_SYSTEM,
+        user:`Theme: ${theme.themeTitle}
+WhyNow: ${theme.whyNow}
+Buyer Persona: ${theme.buyerPersona}
+Supporting Evidence signals: ${JSON.stringify(theme.supportingEvidence)}
+Matched Capabilities: ${JSON.stringify(match)}
+Tone: ${t}
+
+Generate campaign content. Return JSON:
+{
+  "campaignBrief":{"headline":"max 10 words, specific","problemStatement":"cite a specific signal or statistic","ourAngle":"mention specific accelerator name and what it does","callToAction":"specific next step, not generic"},
+  "linkedInMessage":"UNDER 280 CHARS — include one specific fact, one capability ref, one CTA",
+  "emailSubjectLines":["3 strings — specific, curiosity-gap, no generic subjects"],
+  "emailBody":"3 paragraphs: 1=specific problem from signal data, 2=specific capability+metric, 3=CTA. 150-180 words total",
+  "salesPitch":"3 sentences: 1=market fact, 2=our specific accelerator, 3=outcome proof with metric",
+  "talkingPoints":["5 strings — each a discovery question or challenger insight, not a feature"]
+}`,
+        maxTokens:2500
+      });
+      const text=extractText(data);
+      setRaw(text);
+      const result=parseJSON(text);
+      setContent(result);
+      onDone(result);
+    }catch(e){
+      setErr(e.message);
+      if(raw)setShowRaw(true);
+    }finally{setLoading(false);}
+  };
+
+  const TABS=[{id:'brief',l:'Brief'},{id:'linkedin',l:'LinkedIn'},{id:'email',l:'Email'},{id:'pitch',l:'Pitch'},{id:'talking',l:'Talking Points'}];
+  const groundSignal=(theme.supportingEvidence||[])[0]||null;
+  const groundCap=(match||[])[0]?.AcceleratorName||(match||[])[0]?.CapabilityName||null;
+  const groundedLine=(groundSignal||groundCap)?(
+    <div className="mt-4 pt-3 border-t border-gray-100 flex items-start gap-1.5 text-xs text-gray-400">
+      <span className="shrink-0">🔗</span>
+      <span>Grounded in:{' '}
+        {groundSignal&&<span className="font-medium text-gray-600">"{groundSignal}"</span>}
+        {groundSignal&&groundCap&&<span className="mx-1 text-gray-300">+</span>}
+        {groundCap&&<span className="font-medium text-gray-600">{groundCap}</span>}
+      </span>
+    </div>
+  ):null;
+  const buildCopyAll=(c)=>{
+    if(!c)return'';
+    const parts=[
+      'CAMPAIGN PACK — '+theme.themeTitle,'Tone: '+tone,'',
+      '── BRIEF ──',
+      'Headline: '+(c.campaignBrief?.headline||''),
+      'Problem: '+(c.campaignBrief?.problemStatement||''),
+      'Angle: '+(c.campaignBrief?.ourAngle||''),
+      'CTA: '+(c.campaignBrief?.callToAction||''),'',
+      '── LINKEDIN MESSAGE ──',c.linkedInMessage||'','',
+      '── EMAIL SUBJECT LINES ──',
+      ...(c.emailSubjectLines||[]).map((s,i)=>(i+1)+'. '+s),'',
+      '── EMAIL BODY ──',c.emailBody||'','',
+      '── SALES PITCH ──',c.salesPitch||'','',
+      '── TALKING POINTS ──',
+      ...(c.talkingPoints||[]).map((pt,i)=>(i+1)+'. '+pt),
+    ];
+    if(groundSignal||groundCap){
+      parts.push('','── GROUNDED IN ──');
+      if(groundSignal)parts.push('Signal: "'+groundSignal+'"');
+      if(groundCap)parts.push('Capability: '+groundCap);
+    }
+    return parts.join('\n');
+  };
+
+  return(
+    <div>
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-gray-900">Campaign Content Generation</h2>
+        <p className="text-gray-500 mt-1 text-sm">Theme: <span className="font-medium text-gray-700">{theme.themeTitle}</span></p>
+      </div>
+
+      {/* Tone */}
+      <div className="mb-5">
+        <div className="text-sm font-medium text-gray-700 mb-2">Select Tone</div>
+        <div className="flex gap-3">
+          {TONES.map(tn=>(
+            <button key={tn.id} onClick={()=>setTone(tn.id)}
+              className="px-4 py-2.5 rounded-lg border-2 text-left transition-all"
+              style={tone===tn.id?{background:BLUE,borderColor:BLUE,color:'white'}:{borderColor:'#e2e8f0',color:'#374151'}}>
+              <div className="font-medium text-sm">{tn.id}</div>
+              <div className="text-xs mt-0.5 opacity-70">{tn.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {err&&(
+        <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+          {err}
+          {raw&&<button onClick={()=>setShowRaw(!showRaw)} className="ml-2 underline">{showRaw?'Hide':'Show'} debug</button>}
+          {showRaw&&raw&&<pre className="mt-2 p-2 bg-gray-900 text-green-300 rounded text-xs overflow-auto max-h-32">{raw}</pre>}
+        </div>
+      )}
+
+      <button onClick={()=>generate()} disabled={loading}
+        className="px-6 py-3 text-white rounded-lg font-medium flex items-center gap-2 mb-6 hover:opacity-90 transition-opacity"
+        style={{background:BLUE}}>
+        {loading?<><span className="spin">⏳</span>Generating content…</>:<><span>📝</span>Generate Campaign Content</>}
+      </button>
+
+      {loading&&<div className="space-y-3">{[1,2,3].map(i=><SkeletonCard key={i}/>)}</div>}
+
+      {content&&(
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="flex items-center border-b border-gray-200">
+            <div className="flex overflow-x-auto flex-1">
+              {TABS.map(tb=>(
+                <button key={tb.id} onClick={()=>setTab(tb.id)}
+                  className={`px-4 py-3 text-sm whitespace-nowrap transition-all ${tab===tb.id?'tab-active':'text-gray-500 hover:text-gray-700'}`}>
+                  {tb.l}
+                </button>
+              ))}
+            </div>
+            <div className="px-3 shrink-0 border-l border-gray-100">
+              <CopyBtn text={buildCopyAll(content)} label="Copy All"/>
+            </div>
+          </div>
+
+          <div className="p-5">
+            {tab==='brief'&&content.campaignBrief&&(
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-semibold text-gray-800">Campaign Brief</h3>
+                  <CopyBtn text={`Headline: ${content.campaignBrief.headline}\nProblem: ${content.campaignBrief.problemStatement}\nAngle: ${content.campaignBrief.ourAngle}\nCTA: ${content.campaignBrief.callToAction}`}/>
+                </div>
+                {[
+                  {label:'HEADLINE',val:content.campaignBrief.headline,cls:'font-semibold text-gray-900'},
+                  {label:'PROBLEM STATEMENT',val:content.campaignBrief.problemStatement,cls:'text-gray-700 text-sm'},
+                  {label:'OUR ANGLE',val:content.campaignBrief.ourAngle,cls:'text-gray-700 text-sm'},
+                  {label:'CALL TO ACTION',val:content.campaignBrief.callToAction,cls:'text-blue-800 text-sm font-medium'},
+                ].map((f,i)=>(
+                  <div key={i} className={`p-3 rounded-lg mb-2 ${i===3?'':'bg-gray-50'}`} style={i===3?{background:LBLUE}:{}}>
+                    <div className="text-xs font-medium text-gray-400 mb-1">{f.label}</div>
+                    <div className={f.cls}>{f.val}</div>
+                  </div>
+                ))}
+                {groundedLine}
+              </div>
+            )}
+
+            {tab==='linkedin'&&(
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="font-semibold text-gray-800">LinkedIn Message</h3>
+                  <div className="flex items-center gap-2">
+                    {(()=>{const n=(content.linkedInMessage||'').length;const over=n>280;const pct=Math.min(n/280*100,100);return(
+                      <>
+                        <div className="h-1.5 w-24 rounded-full bg-gray-100 overflow-hidden">
+                          <div className="h-full rounded-full transition-all" style={{width:`${pct}%`,background:over?'#ef4444':'#22c55e'}}></div>
+                        </div>
+                        <span className={`text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full ${over?'bg-red-50 text-red-600 ring-1 ring-red-200':'bg-green-50 text-green-700'}`}>
+                          {n}/280
+                        </span>
+                      </>
+                    );})()}
+                    <CopyBtn text={content.linkedInMessage||''}/>
+                  </div>
+                </div>
+                <div className="p-4 bg-blue-50 border border-blue-100 rounded-lg text-gray-800 text-sm leading-relaxed">
+                  {content.linkedInMessage}
+                </div>
+                {groundedLine}
+              </div>
+            )}
+
+            {tab==='email'&&(
+              <div>
+                <div className="flex justify-between items-center mb-4">
+                  <h3 className="font-semibold text-gray-800">Email Outreach</h3>
+                  <CopyBtn text={`Subject options:\n${(content.emailSubjectLines||[]).join('\n')}\n\n${content.emailBody||''}`}/>
+                </div>
+                <div className="mb-4">
+                  <div className="text-xs font-medium text-gray-400 uppercase mb-2">Subject Line Options</div>
+                  {(content.emailSubjectLines||[]).map((s,i)=>(
+                    <div key={i} className="flex items-center gap-2 p-2 bg-yellow-50 rounded border border-yellow-100 mb-1">
+                      <span className="text-xs font-bold text-yellow-700 w-5">{i+1}.</span>
+                      <span className="text-sm text-gray-800">{s}</span>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <div className="text-xs font-medium text-gray-400 uppercase mb-2">Email Body</div>
+                  <div className="p-4 bg-gray-50 rounded-lg text-gray-800 text-sm leading-relaxed whitespace-pre-line">{content.emailBody}</div>
+                </div>
+                {groundedLine}
+              </div>
+            )}
+
+            {tab==='pitch'&&(
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="font-semibold text-gray-800">3-Sentence Sales Pitch</h3>
+                  <CopyBtn text={content.salesPitch||''}/>
+                </div>
+                <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-gray-800 text-sm leading-relaxed">{content.salesPitch}</div>
+                {groundedLine}
+              </div>
+            )}
+
+            {tab==='talking'&&(
+              <div>
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="font-semibold text-gray-800">Discovery Talking Points</h3>
+                  <CopyBtn text={(content.talkingPoints||[]).join('\n\n')}/>
+                </div>
+                <div className="space-y-2">
+                  {(content.talkingPoints||[]).map((pt,i)=>(
+                    <div key={i} className="flex gap-3 p-3 bg-gray-50 rounded-lg">
+                      <span className="font-bold text-sm shrink-0" style={{color:BLUE}}>Q{i+1}</span>
+                      <p className="text-gray-700 text-sm">{pt}</p>
+                    </div>
+                  ))}
+                </div>
+                {groundedLine}
+              </div>
+            )}
+          </div>
+
+          {/* Refine bar */}
+          <div className="border-t border-gray-100 p-3 bg-gray-50 flex items-center gap-2 flex-wrap">
+            <span className="text-xs text-gray-500">Refine tone:</span>
+            {TONES.map(tn=>(
+              <button key={tn.id} onClick={()=>{setTone(tn.id);generate(tn.id);}}
+                className="px-3 py-1 text-xs rounded-lg border transition-all"
+                style={tone===tn.id?{background:BLUE,borderColor:BLUE,color:'white'}:{borderColor:'#d1d5db',color:'#6b7280'}}>
+                {tn.id}
+              </button>
+            ))}
+            <button onClick={()=>generate()} disabled={loading}
+              className="ml-auto px-3 py-1 text-xs text-white rounded-lg hover:opacity-90"
+              style={{background:BLUE}}>
+              {loading?'⏳':'↺'} Regenerate
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// CHATBOT
+// ─────────────────────────────────────────────
+const STARTERS=[
+  "Which signals have the highest trend score this week?",
+  "What accelerators align with AI automation themes?",
+  "Draft a Challenger opener for a CFO at a regional payer"
+];
+
+function Chatbot({open,onToggle,apiKey,signals,capabilities,themes,campaign}){
+  const[msgs,setMsgs]=useState([]);
+  const[inp,setInp]=useState('');
+  const[loading,setLoading]=useState(false);
+  const endRef=useRef(null);
+  useEffect(()=>{if(endRef.current)endRef.current.scrollIntoView({behavior:'smooth'});},[msgs]);
+
+  const send=async(text)=>{
+    const msg=(text||inp).trim();
+    if(!msg||!apiKey)return;
+    const next=[...msgs.slice(-19),{role:'user',content:msg}];
+    setMsgs(next);setInp('');setLoading(true);
+    try{
+      const SYSTEM=`You are a sales intelligence assistant for an IT services company. You have access to:
+Market signals data: ${JSON.stringify(signals)}
+Company capabilities: ${JSON.stringify(capabilities)}
+Generated themes this session: ${themes?.length>0?JSON.stringify(themes):'none yet'}
+Campaign content generated: ${campaign?JSON.stringify(campaign):'none yet'}
+
+CITATION RULES — follow these exactly, every time:
+1. Every signal you mention must be cited with its source. Use natural phrasing such as:
+   - "According to the [Source] signal '[Title]' (TrendScore: [TrendScore])..."
+   - "A [Source] report titled '[Title]' notes that..."
+   - "Based on a LinkedIn post '[Title]'..."
+   - "The [Source] signal '[Title]' (score [TrendScore]) shows..."
+   Never mention a signal title without also naming its Source field.
+2. Every capability you cite must include its AcceleratorName and one specific metric from PastProjectReference.
+3. Every theme you reference must name at least one supporting signal with its source.
+4. If the user asks about a topic, statistic, event, or claim that is NOT present in the data above, you MUST respond with: "I don't have a verified source for that in the current dataset." Do NOT guess, estimate, or fill in from general knowledge. You may suggest which step of the workflow might surface that information.
+5. Never use: cutting-edge, transformative, game-changing, best-in-class, innovative solution.
+6. Never invent statistics, case studies, client names, or signals not listed in the data.`;
+
+      const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},
+        body:JSON.stringify({model:MODEL,max_tokens:1000,messages:[{role:'system',content:SYSTEM},...next.map(m=>({role:m.role,content:m.content}))]})
+      });
+      if(!res.ok)throw new Error(`API ${res.status}`);
+      const d=await res.json();
+      setMsgs(p=>[...p,{role:'assistant',content:d.choices[0].message.content}]);
+    }catch(e){
+      setMsgs(p=>[...p,{role:'assistant',content:`Error: ${e.message}`}]);
+    }finally{setLoading(false);}
+  };
+
+  return(
+    <>
+      <button onClick={onToggle}
+        className="fixed bottom-5 right-5 z-50 w-13 h-13 rounded-full text-white shadow-xl flex items-center justify-center text-xl transition-transform hover:scale-110"
+        style={{width:52,height:52,background:NAVY}}>
+        {open?'✕':'💬'}
+      </button>
+
+      {open&&(
+        <div className="fixed bottom-20 right-5 z-40 rounded-xl shadow-2xl flex flex-col slide-up"
+          style={{width:360,height:480,background:'white',border:`1px solid ${BLUE}30`}}>
+          <div className="px-4 py-3 flex items-center gap-3 rounded-t-xl" style={{background:NAVY}}>
+            <span className="text-xl">🤖</span>
+            <div><div className="text-white font-semibold text-sm">Sales Intelligence</div><div className="text-blue-300 text-xs">Ask about signals & capabilities</div></div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto p-3 space-y-2 chat-scroll">
+            {msgs.length===0&&(
+              <div className="py-3">
+                <p className="text-gray-400 text-xs text-center mb-3">Ask about market signals, capabilities, or draft content</p>
+                {STARTERS.map((s,i)=>(
+                  <button key={i} onClick={()=>send(s)}
+                    className="w-full text-left text-xs p-2 rounded-lg border border-gray-100 hover:border-blue-300 hover:bg-blue-50 mb-1.5 text-gray-600 transition-all">
+                    💬 {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            {msgs.map((m,i)=>(
+              <div key={i} className={`flex ${m.role==='user'?'justify-end':'justify-start'}`}>
+                <div className={`max-w-xs rounded-xl px-3 py-2 text-sm leading-relaxed ${m.role==='user'?'text-white rounded-br-none':'bg-gray-100 text-gray-800 rounded-bl-none'}`}
+                  style={m.role==='user'?{background:NAVY}:{}}>
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {loading&&(
+              <div className="flex justify-start">
+                <div className="bg-gray-100 rounded-xl rounded-bl-none px-3 py-2 text-gray-400 text-sm">
+                  <span className="inline-flex gap-0.5">{[0,1,2].map(i=><span key={i} className="sk rounded-full" style={{width:6,height:6,animationDelay:`${i*0.2}s`}}></span>)}</span>
+                </div>
+              </div>
+            )}
+            <div ref={endRef}/>
+          </div>
+
+          <div className="p-3 border-t border-gray-100 flex gap-2">
+            <input className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-400"
+              placeholder="Ask a question…" value={inp} onChange={e=>setInp(e.target.value)}
+              onKeyDown={e=>e.key==='Enter'&&!e.shiftKey&&send()}/>
+            <button onClick={()=>send()} disabled={!inp.trim()||loading}
+              className="w-9 h-9 rounded-lg text-white flex items-center justify-center text-sm hover:opacity-90 disabled:opacity-40"
+              style={{background:BLUE}}>
+              ➤
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ─────────────────────────────────────────────
+// PROGRESS BAR
+// ─────────────────────────────────────────────
+function ProgressBar({step,completed}){
+  return(
+    <div className="flex items-center mb-6">
+      {STEPS.map((s,i)=>{
+        const isDone=completed.includes(s.n);
+        const isCur=step===s.n;
+        return(
+          <React.Fragment key={s.n}>
+            <div className="flex flex-col items-center shrink-0">
+              <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-all"
+                style={isCur?{background:BLUE,color:'white',boxShadow:`0 0 10px ${BLUE}60`}:isDone?{background:'#22c55e',color:'white'}:{background:'#e2e8f0',color:'#94a3b8'}}>
+                {isDone?'✓':s.n}
+              </div>
+              <div className="text-xs mt-1 font-medium" style={{color:isCur?BLUE:isDone?'#16a34a':'#94a3b8',fontSize:'10px'}}>
+                {s.label.split(' ')[0]}
+              </div>
+            </div>
+            {i<STEPS.length-1&&(
+              <div className="flex-1 h-0.5 mx-1.5 mb-3.5 rounded-full" style={{background:isDone?'#22c55e':'#e2e8f0',transition:'background .3s'}}></div>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────
+// APP
+// ─────────────────────────────────────────────
+function App(){
+  const[apiKey,setApiKey]=useState(()=>localStorage.getItem('scalex_api_key')||'');
+  const[step,setStep]=useState(0);
+  const[done,setDone]=useState([]);
+  const[domain,setDomain]=useState(null);
+  const[signals,setSignals]=useState([]);
+  const[themes,setThemes]=useState([]);
+  const[theme,setTheme]=useState(null);
+  const[capMatch,setCapMatch]=useState(null);
+  const[campaign,setCampaign]=useState(null);
+  const[chatOpen,setChatOpen]=useState(false);
+  const[data,setData]=useState(HEALTHCARE_DATA);
+  const[sources,setSources]=useState(()=>{try{return JSON.parse(localStorage.getItem('scalex_sources'))||DEFAULT_SOURCES;}catch{return DEFAULT_SOURCES;}});
+  const[showSources,setShowSources]=useState(false);
+
+  const saveKey=k=>{setApiKey(k);localStorage.setItem('scalex_api_key',k);};
+  const saveSources=s=>{setSources(s);localStorage.setItem('scalex_sources',JSON.stringify(s));};
+  const complete=n=>setDone(p=>[...new Set([...p,n])]);
+  const nav=n=>{if(n<=step||done.includes(n))setStep(n);};
+
+  const handleExcel=e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      try{
+        const wb=XLSX.read(ev.target.result,{type:'binary'});
+        const nd={...data};
+        const sigSheet=wb.SheetNames.find(n=>n.toLowerCase().includes('signal'))||wb.SheetNames[0];
+        if(sigSheet){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sigSheet]);if(rows.length)nd.HealthcareMarketSignals=rows;}
+        const capSheet=wb.SheetNames.find(n=>n.toLowerCase().includes('capabilit'));
+        if(capSheet){const rows=XLSX.utils.sheet_to_json(wb.Sheets[capSheet]);if(rows.length)nd.CompanyCapabilities=rows;}
+        setData(nd);setSignals(nd.HealthcareMarketSignals);
+      }catch(err){console.error('Excel error:',err);}
+    };
+    reader.readAsBinaryString(file);e.target.value='';
+  };
+
+  const renderContent=()=>{
+    switch(step){
+      case 0:return(
+        <Dashboard
+          signalCount={data.HealthcareMarketSignals.length}
+          sourceCount={[...(sources.level2_website_sections||[]),...(sources.level3_specific_urls||[]),...(sources.linkedin_influencers||[])].length}
+          themeCount={themes.length||HEALTHCARE_DATA.HealthcareThemes.length}
+          onStart={()=>setStep(1)}/>
+      );
+      case 1:return(
+        <DomainSelector apiKey={apiKey} onDomainAndSignals={(d,sigs)=>{
+          setDomain(d);setSignals(sigs);complete(1);setStep(2);
+        }}/>
+      );
+      case 2:return(
+        <MarketSignals signals={signals} domain={domain} onUpload={handleExcel} onNext={()=>{complete(2);setStep(3);}}/>
+      );
+      case 3:return(
+        <ThemeGeneration apiKey={apiKey} signals={signals} domain={domain} fallback={data.HealthcareThemes}
+          onDone={ths=>{setThemes(ths);complete(3);setStep(4);}}/>
+      );
+      case 4:return(
+        <ThemeReview themes={themes} apiKey={apiKey} capabilities={data.CompanyCapabilities} domain={domain} signals={signals}
+          onSelect={t=>{setTheme(t);complete(4);setStep(5);}}/>
+      );
+      case 5:return theme?(
+        <div>
+          <CapabilityMatching apiKey={apiKey} theme={theme} capabilities={data.CompanyCapabilities}
+            onDone={m=>{setCapMatch(m);complete(5);}}/>
+          {capMatch&&(
+            <div className="mt-6">
+              <button onClick={()=>{complete(5);setStep(6);}}
+                className="px-6 py-3 text-white rounded-lg font-medium hover:opacity-90 transition-opacity"
+                style={{background:BLUE}}>
+                Generate Campaign Content →
+              </button>
+            </div>
+          )}
+        </div>
+      ):<div className="text-gray-500 p-8 text-center">Please select a theme in Step 4 first.</div>;
+      case 6:return(theme&&capMatch)?(
+        <CampaignContent apiKey={apiKey} theme={theme} match={capMatch} onDone={c=>{setCampaign(c);complete(6);}}/>
+      ):<div className="text-gray-500 p-8 text-center">Complete Steps 4 and 5 first.</div>;
+      case 7:return(
+        <div className="text-center py-20">
+          <div className="text-6xl mb-4">💬</div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">Sales Intelligence Chatbot</h2>
+          <p className="text-gray-500 mb-6">Available in the bottom-right corner. Ask about signals, capabilities, or get content drafted.</p>
+          <button onClick={()=>setChatOpen(true)} className="px-6 py-3 text-white rounded-lg font-medium hover:opacity-90" style={{background:BLUE}}>
+            Open Chatbot
+          </button>
+        </div>
+      );
+      default:return null;
+    }
+  };
+
+  return(
+    <div className="flex h-screen overflow-hidden" style={{background:'#f8fafc'}}>
+      <Sidebar current={step} completed={done} onClick={nav}/>
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <APIKeyHeader apiKey={apiKey} onSave={saveKey} onDataSources={()=>setShowSources(p=>!p)} showingDataSources={showSources}/>
+        <main className="flex-1 overflow-y-auto p-8">
+          <div className="max-w-5xl mx-auto">
+            {showSources
+              ?<DataSources sources={sources} onChange={saveSources} onClose={()=>setShowSources(false)}/>
+              :<>{step>0&&<ProgressBar step={step} completed={done}/>}{renderContent()}</>
+            }
+          </div>
+        </main>
+      </div>
+      <Chatbot open={chatOpen} onToggle={()=>setChatOpen(!chatOpen)} apiKey={apiKey}
+        signals={signals} capabilities={data.CompanyCapabilities} themes={themes} campaign={campaign}/>
+    </div>
+  );
+}
+
+const root=ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App/>);
+</script>
+</body>
+</html>

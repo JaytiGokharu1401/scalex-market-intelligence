@@ -1,0 +1,9 @@
+URL: https://www.linkedin.com/posts/paste-real-link-1
+Just published our Q2 2026 analysis: Healthcare payers adopting AI-powered prior authorization are seeing 65% reduction in manual review time. CMS compliance deadlines are forcing the industry's hand — organizations that haven't automated by Q3 2026 face significant audit risk. The window to act is closing fast. #HealthcareIT #PriorAuth #AI
+---
+URL: https://www.linkedin.com/posts/paste-real-link-2
+Fascinating conversation at ViVE 2026 this week. Every health system CIO I spoke to has the same top priority: FHIR R4 compliance before the CMS enforcement deadline. The ones who started 18 months ago are now turning compliance into competitive advantage — real-time data sharing is becoming a payer contract differentiator. #FHIR #Interoperability #HealthcareIT
+---
+URL: https://www.linkedin.com/posts/paste-real-link-3
+Revenue cycle leaders are telling me the same thing everywhere: 14% average denial rate is the new normal and teams have just accepted it. But AI-driven coding and denial management is changing that math — one regional payer we work with moved from 14% to 6% denial rate in 90 days. That's millions in recovered revenue. #RCM #HealthcareAI #RevenueCycle
+---
